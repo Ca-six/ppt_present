@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code 入门三件套</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Noto+Sans+SC:wght@400;700;900&display=swap');
+
+    /* === dark-pro tokens === */
+    :root {
+      --ink: #e0e0e0;
+      --paper: #0f0f1e;
+      --grey: #7f8c9b;
+      --light-grey: #1e1e38;
+      --accent: #4ECDC4;
+      --accent2: #FF6B6B;
+      --accent3: #FFE66D;
+      --grid-line: rgba(78, 205, 196, 0.07);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* === Grid background pattern === */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .grid-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, transparent 40%, var(--paper) 100%);
+    }
+
+    /* === Deck & Slides === */
+    .deck {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(24px, 4vw, 64px) clamp(28px, 6vw, 96px);
+      opacity: 0;
+      transform: translateX(40px);
+      transition: opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1);
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    /* === Nav === */
+    .nav {
+      position: fixed;
+      bottom: clamp(16px, 2.5vw, 28px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 2vw, 24px);
+      background: rgba(30, 30, 56, 0.85);
+      border: 1px solid rgba(78, 205, 196, 0.25);
+      border-radius: 999px;
+      padding: 8px 20px;
+      backdrop-filter: blur(12px);
+    }
+    .nav button {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: clamp(16px, 2vw, 22px);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    .nav button:hover { background: rgba(78,205,196,0.15); }
+    .counter {
+      font-size: clamp(12px, 1.4vw, 15px);
+      color: var(--grey);
+      font-family: 'Space Grotesk', monospace;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    /* === Reveal animations === */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1);
+    }
+    .slide.active .reveal { opacity: 1; transform: translateY(0); }
+    .reveal:nth-child(1) { transition-delay: 0.08s; }
+    .reveal:nth-child(2) { transition-delay: 0.18s; }
+    .reveal:nth-child(3) { transition-delay: 0.28s; }
+    .reveal:nth-child(4) { transition-delay: 0.38s; }
+    .reveal:nth-child(5) { transition-delay: 0.46s; }
+    .reveal:nth-child(6) { transition-delay: 0.54s; }
+
+    /* === Typography === */
+    h1 {
+      font-size: clamp(36px, 6vw, 80px);
+      font-weight: 700;
+      line-height: 1.1;
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+    h2 {
+      font-size: clamp(24px, 3.8vw, 52px);
+      font-weight: 700;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+    h3 {
+      font-size: clamp(15px, 1.8vw, 22px);
+      font-weight: 600;
+      word-break: break-word;
+    }
+    p, li {
+      font-size: clamp(13px, 1.4vw, 18px);
+      line-height: 1.7;
+      color: var(--ink);
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+    .accent { color: var(--accent); }
+    .accent2 { color: var(--accent2); }
+    .accent3 { color: var(--accent3); }
+
+    /* === Tag / label === */
+    .tag {
+      display: inline-block;
+      font-size: clamp(9px, 1vw, 12px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: var(--accent);
+      border-radius: 4px;
+      padding: 2px 8px;
+      margin-bottom: 8px;
+    }
+    .tag.red { background: var(--accent2); }
+    .tag.yellow { background: var(--accent3); color: #1a1a2e; }
+
+    /* === Bubble === */
+    .bubble {
+      background: var(--light-grey);
+      border: 1.5px solid rgba(78,205,196,0.3);
+      border-radius: clamp(12px, 1.5vw, 18px);
+      padding: clamp(14px, 2vw, 22px) clamp(18px, 2.5vw, 28px);
+      position: relative;
+      max-width: 680px;
+      box-shadow: 0 0 24px rgba(78,205,196,0.08);
+    }
+    .bubble p { font-size: clamp(14px, 1.6vw, 20px); color: var(--ink); }
+    .bubble::before {
+      content: '"';
+      font-size: clamp(48px, 6vw, 72px);
+      color: var(--accent);
+      opacity: 0.2;
+      position: absolute;
+      top: -8px; left: 12px;
+      line-height: 1;
+      font-family: Georgia, serif;
+    }
+
+    /* === Tool Cards === */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(clamp(160px, 22vw, 260px), 1fr));
+      gap: clamp(12px, 1.5vw, 20px);
+      width: 100%;
+      max-width: 1100px;
+    }
+    .tool-card {
+      background: var(--light-grey);
+      border: 1px solid rgba(78,205,196,0.18);
+      border-radius: clamp(10px, 1.2vw, 16px);
+      padding: clamp(14px, 1.8vw, 22px);
+      transition: box-shadow 0.25s, border-color 0.25s, transform 0.25s;
+      cursor: default;
+    }
+    .tool-card:hover {
+      box-shadow: 0 0 20px var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .tool-card .icon { font-size: clamp(24px, 3vw, 36px); margin-bottom: 8px; }
+    .tool-card h3 { margin-bottom: 4px; }
+    .tool-card p { font-size: clamp(12px, 1.2vw, 15px); color: var(--grey); }
+
+    /* === Insight Grid === */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(clamp(180px, 24vw, 280px), 1fr));
+      gap: clamp(12px, 1.5vw, 20px);
+      width: 100%;
+      max-width: 1100px;
+    }
+    .insight-card {
+      background: var(--light-grey);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      padding: clamp(14px, 1.8vw, 22px);
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.25s;
+    }
+    .insight-card:hover { box-shadow: 0 0 18px rgba(78,205,196,0.2); }
+    .insight-card .num {
+      position: absolute;
+      right: 10px; bottom: -8px;
+      font-size: clamp(48px, 6vw, 72px);
+      font-weight: 900;
+      color: rgba(78,205,196,0.08);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .insight-card h3 { margin-bottom: 6px; color: var(--accent); }
+    .insight-card p { font-size: clamp(12px, 1.2vw, 15px); color: var(--grey); }
+
+    /* === Emphasis Box === */
+    .emphasis-box {
+      font-size: clamp(20px, 3.2vw, 42px);
+      font-weight: 700;
+      text-align: center;
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: clamp(20px, 3vw, 40px) clamp(28px, 4vw, 56px);
+      background: rgba(78,205,196,0.06);
+      box-shadow: 0 0 32px rgba(78,205,196,0.12);
+      max-width: 800px;
+      word-break: break-word;
+    }
+
+    /* === Compare Table === */
+    .compare-wrap { width: 100%; max-width: 960px; overflow-x: auto; }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(12px, 1.3vw, 16px);
+    }
+    .compare-table th {
+      background: rgba(78,205,196,0.15);
+      color: var(--accent);
+      padding: clamp(8px, 1vw, 14px) clamp(10px, 1.4vw, 18px);
+      text-align: left;
+      font-weight: 700;
+      border-bottom: 2px solid var(--accent);
+    }
+    .compare-table td {
+      padding: clamp(8px, 1vw, 12px) clamp(10px, 1.4vw, 18px);
+      border-bottom: 1px solid var(--light-grey);
+      color: var(--ink);
+      vertical-align: top;
+    }
+    .compare-table tr:hover td { background: rgba(78,205,196,0.04); }
+
+    /* === Code block === */
+    .code-block {
+      background: #0a0a18;
+      border: 1px solid rgba(78,205,196,0.25);
+      border-radius: 10px;
+      padding: clamp(12px, 1.5vw, 18px) clamp(16px, 2vw, 24px);
+      font-family: 'Courier New', monospace;
+      font-size: clamp(12px, 1.3vw, 15px);
+      color: var(--accent);
+      width: 100%;
+      max-width: 680px;
+      line-height: 1.8;
+      word-break: break-all;
+    }
+    .code-block .comment { color: var(--grey); }
+    .code-block .cmd { color: var(--accent3); }
+
+    /* === Checklist === */
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: clamp(13px, 1.5vw, 18px);
+    }
+    .checklist li::before {
+      content: '◇';
+      color: var(--accent);
+      font-size: 1.1em;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .checklist li.done::before { content: '◆'; }
+
+    /* === Two-col layout === */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(16px, 2.5vw, 40px);
+      width: 100%;
+      max-width: 1100px;
+      align-items: start;
+    }
+
+    /* === Slide-specific helpers === */
+    .slide-content { width: 100%; max-width: 1100px; }
+    .slide-header { margin-bottom: clamp(16px, 2.5vw, 32px); }
+    .slide-header h2 { margin-bottom: 4px; }
+    .slide-header .sub { font-size: clamp(12px, 1.3vw, 16px); color: var(--grey); }
+
+    .glow-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    /* === Slide 1 — Cover === */
+    #s1 {
+      align-items: flex-start;
+      padding-left: clamp(40px, 8vw, 120px);
+    }
+    #s1 .eyebrow {
+      font-size: clamp(11px, 1.2vw, 14px);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: clamp(12px, 1.8vw, 20px);
+    }
+    #s1 h1 { max-width: 700px; margin-bottom: clamp(10px, 1.5vw, 18px); }
+    #s1 .subtitle {
+      font-size: clamp(14px, 2vw, 24px);
+      color: var(--grey);
+      margin-bottom: clamp(24px, 3.5vw, 48px);
+    }
+    .cover-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      border: 1.5px solid;
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: clamp(11px, 1.2vw, 14px);
+      font-weight: 600;
+    }
+    .pill-1 { border-color: var(--accent); color: var(--accent); }
+    .pill-2 { border-color: var(--accent2); color: var(--accent2); }
+    .pill-3 { border-color: var(--accent3); color: var(--accent3); }
+
+    .cover-deco {
+      position: absolute;
+      right: clamp(40px, 6vw, 100px);
+      top: 50%;
+      transform: translateY(-50%);
+      text-align: center;
+      opacity: 0.12;
+      font-size: clamp(100px, 20vw, 260px);
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: -0.05em;
+    }
+
+    /* === Slide 3 — file structure tree === */
+    .file-tree {
+      background: #0a0a18;
+      border: 1px solid rgba(78,205,196,0.2);
+      border-radius: 12px;
+      padding: clamp(14px, 2vw, 22px) clamp(18px, 2.5vw, 28px);
+      font-family: 'Courier New', monospace;
+      font-size: clamp(12px, 1.3vw, 15px);
+      line-height: 2;
+      min-width: clamp(240px, 36vw, 400px);
+    }
+    .file-tree .folder { color: var(--accent3); }
+    .file-tree .file { color: var(--ink); }
+    .file-tree .note { color: var(--grey); font-size: 0.85em; }
+    .file-tree .hl { color: var(--accent); font-weight: 700; }
+
+    /* === Step list === */
+    .steps { display: flex; flex-direction: column; gap: 12px; }
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: var(--light-grey);
+      border-radius: 10px;
+      padding: clamp(10px, 1.3vw, 16px) clamp(14px, 1.8vw, 20px);
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: clamp(28px, 3vw, 36px);
+      height: clamp(28px, 3vw, 36px);
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--paper);
+      font-weight: 700;
+      font-size: clamp(12px, 1.3vw, 15px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-body h3 { font-size: clamp(13px, 1.4vw, 17px); margin-bottom: 3px; }
+    .step-body p { font-size: clamp(11px, 1.1vw, 14px); color: var(--grey); }
+
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="deck">
+
+    <!-- ══════════════════════════════════════════════
+         Slide 1: Cover
+    ═══════════════════════════════════════════════ -->
+    <div class="slide active" id="s1">
+      <div class="cover-deco">AI</div>
+      <p class="eyebrow reveal">✦ 小白友好版入门指南</p>
+      <h1 class="reveal">Claude Code<br><span class="accent">入门三件套</span></h1>
+      <p class="subtitle reveal">今天搞懂这三件事，你就真的入门了</p>
+      <div class="cover-pills reveal">
+        <span class="pill pill-1">① Skills 是什么</span>
+        <span class="pill pill-2">② Git vs GitHub</span>
+        <span class="pill pill-3">③ Claude 安装购买</span>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 2: 今日议程
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s2">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">今日内容</div>
+          <h2>三个主题，<span class="accent">从概念到上手</span></h2>
+          <p class="sub">每个主题都有具体操作步骤，跟着走就行</p>
+        </div>
+        <div class="tools-grid">
+          <div class="tool-card reveal">
+            <div class="icon">🧩</div>
+            <div class="tag">第一部分</div>
+            <h3>Skills 是什么？</h3>
+            <p>了解 Claude Skills 文件结构，学会安装和使用现成的技能包</p>
+          </div>
+          <div class="tool-card reveal">
+            <div class="icon">🌿</div>
+            <div class="tag red">第二部分</div>
+            <h3>Git 与 GitHub 的区别</h3>
+            <p>搞清楚 git / GitHub / GitHub Desktop 三者关系，理解仓库和部署</p>
+          </div>
+          <div class="tool-card reveal">
+            <div class="icon">⚡</div>
+            <div class="tag yellow">第三部分</div>
+            <h3>Claude 安装与购买</h3>
+            <p>选对购买方式，配好环境，解决代理问题，跑通 Claude Code</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 3: Skills 是什么
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s3">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">Skills · 概念篇</div>
+          <h2>Skill 本质上是<span class="accent">一个文件夹</span></h2>
+        </div>
+        <div class="two-col">
+          <div>
+            <div class="file-tree reveal">
+              <div><span class="folder">📁 my-skill/</span></div>
+              <div>&nbsp;&nbsp;<span class="hl">📄 SKILL.md</span> &nbsp;<span class="note">← 必须叫这个名字</span></div>
+              <div>&nbsp;&nbsp;<span class="file">📄 其他文件（可选）</span></div>
+            </div>
+            <div style="margin-top: 16px;" class="file-tree reveal">
+              <div class="note"># SKILL.md 里写什么？</div>
+              <div class="hl">name: chinese-comments</div>
+              <div>description: 帮你把注释</div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;改成中文</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="bubble reveal">
+              <p>Skills 就是给 Claude 的<strong style="color:var(--accent)">「说明书」</strong>——放进去，Claude 就懂得如何帮你做特定任务</p>
+            </div>
+            <div class="insight-card reveal" style="border-left-color:var(--accent2);">
+              <div class="num">!</div>
+              <h3 style="color:var(--accent2);">关键点</h3>
+              <p>Skills 是动态加载的，Claude 需要的时候才读取，不会一直占用上下文</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 4: Skills 安装方式
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s4">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">Skills · 安装方式</div>
+          <h2>两种用法，<span class="accent">按场景选择</span></h2>
+        </div>
+        <div class="two-col">
+          <!-- 网页端 -->
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="insight-card reveal">
+              <div class="num">A</div>
+              <h3>🌐 网页端 Claude</h3>
+              <p style="margin-top:6px;font-size:clamp(12px,1.2vw,15px);color:var(--grey);">登录 claude.ai → 设置 → Customize → Skills<br>直接粘贴 SKILL.md 内容即可</p>
+            </div>
+            <div class="insight-card reveal" style="border-left-color:var(--grey);">
+              <div class="num">✓</div>
+              <h3 style="color:var(--grey);">适合场景</h3>
+              <p>不想写代码，只是想用现成技能的同学</p>
+            </div>
+          </div>
+          <!-- 本地端 -->
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="insight-card reveal" style="border-left-color:var(--accent2);">
+              <div class="num">B</div>
+              <h3 style="color:var(--accent2);">💻 本地端 Claude Code</h3>
+              <p style="margin-top:6px;font-size:clamp(12px,1.2vw,15px);color:var(--grey);">两种放置位置：</p>
+            </div>
+            <div class="tool-card reveal">
+              <div class="tag">全局（所有项目可用）</div>
+              <div class="file-tree" style="margin-top:8px;padding:8px 14px;font-size:clamp(11px,1.1vw,13px);">
+                <div><span class="folder">~/.claude/skills/</span></div>
+                <div>&nbsp;&nbsp;<span class="folder">📁 skill名字/</span></div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl">SKILL.md</span></div>
+              </div>
+            </div>
+            <div class="tool-card reveal">
+              <div class="tag yellow">项目级（只有这个项目可用）</div>
+              <div class="file-tree" style="margin-top:8px;padding:8px 14px;font-size:clamp(11px,1.1vw,13px);">
+                <div><span class="folder">项目根目录/.claude/skills/</span></div>
+                <div>&nbsp;&nbsp;<span class="folder">📁 skill名字/</span></div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="hl">SKILL.md</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 5: Skills 来源推荐
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s5">
+      <div class="slide-content" style="max-width:780px;">
+        <div class="slide-header reveal">
+          <div class="tag">Skills · 去哪找？</div>
+          <h2>两个<span class="accent">官方推荐</span>来源</h2>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="tool-card reveal" style="display:flex;gap:18px;align-items:center;">
+            <div class="icon" style="flex-shrink:0;">🐙</div>
+            <div>
+              <div class="tag">官方 GitHub</div>
+              <h3 style="margin:4px 0;">github.com/anthropics/skills/</h3>
+              <p>Anthropic 官方维护的 Skills 仓库，质量有保障，持续更新</p>
+            </div>
+          </div>
+          <div class="tool-card reveal" style="display:flex;gap:18px;align-items:center;">
+            <div class="icon" style="flex-shrink:0;">🌐</div>
+            <div>
+              <div class="tag yellow">社区站</div>
+              <h3 style="margin:4px 0;">skills.sh</h3>
+              <p>社区贡献的 Skills 集合，覆盖各种使用场景</p>
+            </div>
+          </div>
+          <div class="bubble reveal">
+            <p>找到喜欢的 Skill 之后，把整个文件夹下载下来放到对应目录就完成了。<strong style="color:var(--accent)">就这么简单。</strong></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 6: Git vs GitHub vs GitHub Desktop
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s6">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">第二部分 · Git 与 GitHub</div>
+          <h2>三个东西，<span class="accent">彻底搞清楚</span></h2>
+          <p class="sub">很多人混淆这三个概念，其实它们完全不同</p>
+        </div>
+        <div class="tools-grid">
+          <div class="tool-card reveal">
+            <div class="icon">🛠️</div>
+            <div class="tag">工具</div>
+            <h3 style="color:var(--accent3);">Git</h3>
+            <p><strong style="color:var(--ink);">版本控制工具</strong><br>装在你电脑上的软件，负责记录文件改动历史。<br><br>类比：<span style="color:var(--accent);">相机快门</span>，拍下每次改动的"照片"</p>
+          </div>
+          <div class="tool-card reveal">
+            <div class="icon">☁️</div>
+            <div class="tag red">平台</div>
+            <h3 style="color:var(--accent2);">GitHub</h3>
+            <p><strong style="color:var(--ink);">代码云端仓库</strong><br>网站，用来存放和分享你的 git 记录。Repository（Repo）= 一个项目文件夹<br><br>类比：<span style="color:var(--accent);">相册云盘</span></p>
+          </div>
+          <div class="tool-card reveal">
+            <div class="icon">🖥️</div>
+            <div class="tag yellow">客户端</div>
+            <h3 style="color:var(--accent3);">GitHub Desktop</h3>
+            <p><strong style="color:var(--ink);">图形界面客户端</strong><br>让你不用敲命令行，用点击的方式操作 git 和 GitHub<br><br>类比：<span style="color:var(--accent);">相机 App</span>，更好操作</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 7: 仓库与部署
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s7">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">Git 与 GitHub · 进阶</div>
+          <h2>项目做完怎么<span class="accent">让别人看到？</span></h2>
+        </div>
+        <div class="two-col">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="bubble reveal">
+              <p><strong>Repository（仓库）</strong>本质上就是一个<span style="color:var(--accent)">「项目文件夹」</span>，只不过用 git 记录了每次改动</p>
+            </div>
+            <div class="insight-card reveal">
+              <div class="num">静</div>
+              <h3>静态托管</h3>
+              <p>适合：纯 HTML / CSS / JS 网站<br>平台：GitHub Pages、Vercel、Netlify<br><span style="color:var(--accent);font-size:0.9em;">✓ 免费，上传即上线</span></p>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="insight-card reveal" style="border-left-color:var(--accent2);">
+              <div class="num">后</div>
+              <h3 style="color:var(--accent2);">后端部署</h3>
+              <p>适合：需要数据库、用户登录等功能<br>平台：Railway、Render、云服务器<br><span style="color:var(--accent2);font-size:0.9em;">△ 需要更多配置</span></p>
+            </div>
+            <div class="tool-card reveal">
+              <div class="tag yellow">小白建议</div>
+              <h3 style="margin-top:6px;">先从静态托管开始</h3>
+              <p>GitHub Pages 拖拽上传就能部署，门槛最低，先跑通整个流程再说</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 8: Claude 购买方式
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s8">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">第三部分 · 购买方式</div>
+          <h2>两种方式，<span class="accent">选适合你的</span></h2>
+        </div>
+        <div class="compare-wrap reveal">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>对比项</th>
+                <th style="color:var(--accent2);">🛒 成品号（淘宝购买）</th>
+                <th style="color:var(--accent3);">🍎 苹果订阅（自己买）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--grey);">门槛</td>
+                <td>⭐ 极低，买了直接用</td>
+                <td>需注册 Apple ID、购礼品卡</td>
+              </tr>
+              <tr>
+                <td style="color:var(--grey);">价格</td>
+                <td>通常有溢价</td>
+                <td>官方价，更实惠</td>
+              </tr>
+              <tr>
+                <td style="color:var(--grey);">稳定性</td>
+                <td>⚠️ 账号可能被封</td>
+                <td>⭐ 自己账号，更稳定</td>
+              </tr>
+              <tr>
+                <td style="color:var(--grey);">适合人群</td>
+                <td>只想快速试用，不在意风险</td>
+                <td>长期使用，愿意折腾一次</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="steps reveal" style="margin-top: 16px;">
+          <div class="step">
+            <div class="step-num">苹</div>
+            <div class="step-body">
+              <h3>苹果订阅步骤：注册 Apple ID → 在 Claude 购买礼品卡 → 兑换到 Apple ID → 在 App 内订阅</h3>
+              <p>网址：appleid.apple.com 注册，礼品卡在 Claude 官网或授权渠道购买</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 9: Claude Code 环境配置
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s9">
+      <div class="slide-content">
+        <div class="slide-header reveal">
+          <div class="tag">安装 · 环境检查</div>
+          <h2>跑通 Claude Code <span class="accent">三步检查</span></h2>
+        </div>
+        <div class="two-col">
+          <div class="steps">
+            <div class="step reveal">
+              <div class="step-num">1</div>
+              <div class="step-body">
+                <h3>✅ 安装 Git</h3>
+                <p>命令行输入 <span style="color:var(--accent);font-family:monospace;">git --version</span><br>看到版本号就 OK</p>
+              </div>
+            </div>
+            <div class="step reveal">
+              <div class="step-num">2</div>
+              <div class="step-body">
+                <h3>✅ 安装 Node.js</h3>
+                <p>命令行输入 <span style="color:var(--accent);font-family:monospace;">node --version</span><br>看到版本号就 OK</p>
+              </div>
+            </div>
+            <div class="step reveal">
+              <div class="step-num">3</div>
+              <div class="step-body">
+                <h3>✅ 开启 Run 模式</h3>
+                <p>Claude Code 设置里确认 run 模式已开启，否则无法执行命令</p>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="insight-card reveal" style="border-left-color:var(--accent2);">
+              <div class="num">🌐</div>
+              <h3 style="color:var(--accent2);">翻墙代理配置</h3>
+              <p style="margin-top:6px;">每次打开新 PowerShell 窗口需要执行：</p>
+            </div>
+            <div class="code-block reveal">
+              <div class="comment"># 在 PowerShell 中执行（把 7897 换成你的代理端口）</div>
+              <div><span class="cmd">$env:HTTP_PROXY</span>="http://127.0.0.1:<span style="color:var(--accent2);">7897</span>"</div>
+              <div><span class="cmd">$env:HTTPS_PROXY</span>="http://127.0.0.1:<span style="color:var(--accent2);">7897</span>"</div>
+            </div>
+            <div class="bubble reveal" style="padding: 12px 18px;">
+              <p style="font-size:clamp(11px,1.1vw,14px);">⚠️ 这只对<strong>当前窗口</strong>生效，关了重新打开要再执行一次。固定配置步骤复杂，新手建议手动执行就好。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         Slide 10: 总结
+    ═══════════════════════════════════════════════ -->
+    <div class="slide" id="s10">
+      <div class="slide-content" style="max-width:860px;text-align:center;">
+        <div class="slide-header reveal" style="text-align:center;">
+          <div class="tag" style="margin:0 auto 12px;">总结</div>
+          <h2>今天学到的<span class="accent">三件事</span></h2>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="bubble reveal" style="max-width:100%;">
+            <p>🧩 <strong style="color:var(--accent);">Skills</strong> = 文件夹 + SKILL.md，放到 <code style="color:var(--accent3);">~/.claude/skills/</code> 或项目 <code style="color:var(--accent3);">.claude/skills/</code> 就能用</p>
+          </div>
+          <div class="bubble reveal" style="max-width:100%;">
+            <p>🌿 <strong style="color:var(--accent2);">Git</strong> 记录历史 · <strong style="color:var(--accent2);">GitHub</strong> 存到云端 · <strong style="color:var(--accent2);">GitHub Desktop</strong> 图形操作——三者各司其职</p>
+          </div>
+          <div class="bubble reveal" style="max-width:100%;">
+            <p>⚡ 买 Claude 先确认 <strong style="color:var(--accent3);">git / node.js</strong> 已安装，代理端口配好，<strong style="color:var(--accent3);">run 模式</strong>开启，三步就能跑通</p>
+          </div>
+        </div>
+        <div class="emphasis-box reveal" style="margin-top:20px;font-size:clamp(16px,2.2vw,28px);">
+          开始动手吧 — 看 100 遍不如<span class="accent">自己跑一次</span> 🚀
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /deck -->
+
+  <nav class="nav">
+    <button onclick="prev()" aria-label="Previous">←</button>
+    <span class="counter" id="counter">1 / 10</span>
+    <button onclick="next()" aria-label="Next">→</button>
+  </nav>
+
+  <script>
+    const S = document.querySelectorAll('.slide');
+    let c = 0;
+    function show(n) {
+      S[c].classList.remove('active');
+      c = (n + S.length) % S.length;
+      S[c].classList.add('active');
+      document.getElementById('counter').textContent = `${c+1} / ${S.length}`;
+    }
+    function next() { show(c + 1); }
+    function prev() { show(c - 1); }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    });
+    let tx = 0;
+    document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; });
+    document.addEventListener('touchend', e => {
+      const d = e.changedTouches[0].clientX - tx;
+      if (d < -50) next();
+      if (d > 50) prev();
+    });
+  </script>
+</body>
+</html>
